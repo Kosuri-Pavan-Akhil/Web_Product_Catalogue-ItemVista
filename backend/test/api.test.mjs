@@ -231,17 +231,57 @@ test('an SMTP failure returns 503 without claiming the enquiry was sent', async 
 });
 
 test.each([
-  ['  BaCkPa  ', [1]],
+  ['  BaCkPaCk  ', [1]],
+  ['BaCkPa', []],
+  ['men', [2, 3, 4]],
+  ['mens', [2, 3, 4]],
+  ['MEN\u2019S', [2, 3, 4]],
+  ["men's", [2, 3, 4]],
+  ['women', [5, 15, 16, 17, 18, 19, 20]],
+  ['men jacket', [3]],
+  ['men tee', [2]],
+  ['rucksack', [1]],
+  ['dragon bracelet', [5]],
+  ['micro pave', [6]],
+  ['tunnel earrings', [8]],
+  ['1 tb solid state drive', [10]],
+  ['ps4 hard drive', [12]],
+  ['21.5 inches monitor', [13]],
+  ['menswear', [1, 2, 3, 4]],
+  ['women\u2019s apparel', [15, 16, 17, 18, 19, 20]],
+  ['jewelry', [5, 6, 7, 8]],
+  ['electronic devices', [9, 10, 11, 12, 13, 14]],
+  ['.*', []],
   ['padded sleeve', [1]],
   ['cAsUaL', [2, 4, 17, 20]],
   ['no-item-matches-this-42', []],
-])('search matches %j in title or description and preserves catalogue order', async (query, ids) => {
+])('submitted search matches %j using whole words and aliases in catalogue order', async (query, ids) => {
   const params = new URLSearchParams({ q: query });
   const { status, data } = await request('/products?' + params);
   expect(status).toBe(200);
   expect(data.products.map(product => product.id)).toEqual(ids);
   expect(upstream).toHaveBeenCalledTimes(1);
   expect(upstream).toHaveBeenCalledWith('https://fakestoreapi.com/products', expect.any(Object));
+});
+
+test('submitted search for men can match text in an electronics product', async () => {
+  const product = { ...fixture[8], description: 'A gift for men' };
+  const other = { ...fixture[9], description: 'A gift for women' };
+  upstream.mockResolvedValueOnce(Response.json([other, product]));
+
+  const { status, data } = await request('/products?q=men');
+  expect(status).toBe(200);
+  expect(data.products.map(item => item.id)).toEqual([product.id]);
+});
+
+test('an exact category alias excludes products that only mention it in their text', async () => {
+  const product = { ...fixture[0], title: 'Backpack for electronics' };
+  const electronics = fixture[8];
+  upstream.mockResolvedValueOnce(Response.json([product, electronics]));
+
+  const { status, data } = await request('/products?q=Electronics');
+  expect(status).toBe(200);
+  expect(data.products.map(item => item.id)).toEqual([electronics.id]);
 });
 
 test.each(['', '   '])('search rejects blank query %j before fetching products', async query => {
