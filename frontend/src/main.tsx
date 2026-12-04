@@ -17,7 +17,8 @@ function SearchBox() {
   const [expanded, setExpanded] = useState(false);
   const [suggestionsRequested, setSuggestionsRequested] = useState(false);
   const normalized = term.trim().toLowerCase();
-  const pattern = normalized.length >= 2 ? new RegExp(normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+  // Suggestions use title substrings. Alias matching applies to submitted search only.
+  const pattern = normalized.length >= 2 ? new RegExp(normalized.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'), 'gi') : null;
   // Load the small catalogue once on first use and filter titles as the user types.
   // At scale, debounce calls to a server-side suggestion endpoint that returns at most five titles.
   const { state: catalogue } = useApiData(getCatalogue, suggestionsRequested);

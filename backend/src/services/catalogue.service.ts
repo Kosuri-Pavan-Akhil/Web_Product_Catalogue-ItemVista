@@ -1,4 +1,5 @@
 import { createFakeStoreClient, type Product } from '../integrations/fake-store.client.js';
+import { matchCatalogueProducts } from './catalogue-search.js';
 
 // The sample catalogue is small enough to rank in memory. At scale, query only the
 // top rows using an index ordered by rating, review count and product ID.
@@ -48,14 +49,8 @@ export function createCatalogueService(source: ReturnType<typeof createFakeStore
       return { products, featuredIds };
     },
     async searchProducts(term: string) {
-      // Scan the small catalogue for literal title and description substrings.
-      // At scale, use a substring-capable search index and page the results.
-      const query = term.toLowerCase();
-      const products = await source.list();
-      return products.filter(product =>
-        product.title.toLowerCase().includes(query) ||
-        product.description.toLowerCase().includes(query),
-      );
+      // The sample is small enough to scan. Index normalized terms and aliases for larger catalogues.
+      return matchCatalogueProducts(await source.list(), term);
     },
     async listCategories() {
       return getCategories(await source.list());
